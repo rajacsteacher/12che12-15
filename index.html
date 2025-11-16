@@ -1,0 +1,1279 @@
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8"></meta>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"></meta>
+    <title>Chemistry Quiz: Ionic Eq, Electrochem, Surface Chem & Ethers</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script async="" id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+        .form-section, .quiz-section {
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .form-section {
+            background-color: #111;
+        }
+        .quiz-section {
+            background-color: #222;
+            display: none;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #00ff99;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #444;
+            border-radius: 5px;
+            background-color: #333;
+            color: #fff;
+            font-size: 16px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .question-container {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #333;
+        }
+        .options-container {
+            margin-top: 20px;
+        }
+        .option {
+            margin: 10px 0;
+            padding: 20px;
+            border: 2px solid #555;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background-color: #3a3a3a;
+            position: relative;
+        }
+        .option:hover {
+            background-color: #4a4a4a;
+            border-color: #777;
+        }
+        .option.selected {
+            border-color: #00aaff;
+            background-color: #2a587a;
+        }
+        .blink-green {
+            animation: blinkGreen 3s;
+            background-color: #00ff00 !important;
+            color: #000 !important;
+            border-color: #00aa00 !important;
+        }
+        .blink-red {
+            animation: blinkRed 3s;
+            background-color: #ff0000 !important;
+            color: #fff !important;
+            border-color: #aa0000 !important;
+        }
+        @keyframes blinkGreen {
+            0%, 100% { background-color: #00ff00; color: #000; border-color: #00aa00; }
+            50% { background-color: transparent; color: #fff; border-color: #555; }
+        }
+        @keyframes blinkRed {
+            0%, 100% { background-color: #ff0000; color: #fff; border-color: #aa0000; }
+            50% { background-color: transparent; color: #fff; border-color: #555; }
+        }
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        .counter {
+            text-align: center;
+            font-size: 18px;
+            margin: 10px 0;
+            color: #00ff99;
+        }
+        .result-section {
+            display: none;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #111;
+            margin-top: 20px;
+        }
+        .loading {
+            text-align: center;
+            color: #00ff99;
+            font-style: italic;
+        }
+        @media (max-width: 600px) {
+            .navigation {
+                flex-direction: column;
+            }
+            button {
+                margin: 5px 0;
+            }
+            .option {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- User Information Form -->
+        <div class="form-section" id="userForm">
+            <h2>Enter Your Details</h2>
+            <form id="infoForm">
+                <input id="studentName" placeholder="Enter Your Name" required="" type="text" />
+                <input id="schoolName" placeholder="Enter Your School Name" required="" type="text" />
+                <select id="className" required="">
+                    <option value="">Select Your Class</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                    <option value="E">E</option>
+                </select>
+                <button id="startQuiz" type="button">Start Quiz</button>
+            </form>
+        </div>
+
+        <!-- Quiz Section -->
+        <div class="quiz-section" id="quizSection">
+            <div class="counter" id="questionCounter">1/0</div>
+            <div class="question-container" id="questionContainer">
+                <!-- Question will be loaded here -->
+            </div>
+            <div class="options-container" id="optionsContainer">
+                <!-- Options will be loaded here -->
+            </div>
+            <div class="navigation">
+                <button id="endQuiz">End Quiz</button>
+                <button id="nextButton">Next Question</button>
+            </div>
+        </div>
+
+        <!-- Result Section -->
+        <div class="result-section" id="resultSection">
+            <h2>Quiz Results</h2>
+            <p><strong>Name:</strong> <span id="resultName"></span></p>
+            <p><strong>Class:</strong> <span id="resultClass"></span></p>
+            <p><strong>School:</strong> <span id="resultSchool"></span></p>
+            <p><strong>Score:</strong> <span id="resultScore"></span></p>
+            <p><strong>Wrong Answers:</strong> <span id="resultWrong"></span></p>
+            <p><strong>Skipped Questions:</strong> <span id="resultSkipped"></span></p>
+            <div id="saveMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        // Quiz Questions and Answers (Parsed from PDF 12-CHE-8-11.pdf)
+        const quizData = [
+            {
+                question: "Concentration of the \\( \\text{Ag}^+ \\) ions in a saturated solution of \\( \\text{Ag}_2\\text{C}_2\\text{O}_4 \\) is \\( 2.24 \\times 10^{-4} \\, \\text{mol L}^{-1} \\). Solubility product of \\( \\text{Ag}_2\\text{C}_2\\text{O}_4 \\) is (NEET – 2017)",
+                options: [
+                    "\\( 2.42 \\times 10^{-8} \\, \\text{mol}^3\\text{L}^{-3} \\)",
+                    "\\( 2.66 \\times 10^{-12} \\, \\text{mol}^3\\text{L}^{-3} \\)",
+                    "\\( 4.5 \\times 10^{-11} \\, \\text{mol}^3\\text{L}^{-3} \\)",
+                    "\\( 5.619 \\times 10^{-12} \\, \\text{mol}^3\\text{L}^{-3} \\)"
+                ],
+                correct: 3
+            },
+            {
+                question: "Following solutions were prepared by mixing different volumes of NaOH and HCl different concentrations. (NEET – 2018)<br>i. 60 mL \\( \\frac{M}{10} \\) HCl + 40 mL \\( \\frac{M}{10} \\) NaOH<br>ii. 55 mL \\( \\frac{M}{10} \\) HCl + 45 mL \\( \\frac{M}{10} \\) NaOH<br>iii. 75 mL \\( \\frac{M}{5} \\) HCl + 25 mL \\( \\frac{M}{5} \\) NaOH<br>iv. 100 mL \\( \\frac{M}{10} \\) HCl + 100 mL \\( \\frac{M}{10} \\) NaOH<br>pH of which one of them will be equal to 1?",
+                options: [
+                    "iv",
+                    "i",
+                    "ii",
+                    "iii"
+                ],
+                correct: 3
+            },
+            {
+                question: "The solubility of \\( \\text{BaSO}_4 \\) in water is \\( 2.42 \\times 10^{-3} \\, \\text{g L}^{-1} \\) at 298K. The value of its solubility product (\\( K_{sp} \\)) will be (NEET-2018). (Given molar mass of \\( \\text{BaSO}_4 = 233 \\, \\text{g mol}^{-1} \\))",
+                options: [
+                    "\\( 1.08 \\times 10^{-14} \\, \\text{mol}^2\\text{L}^{-2} \\)",
+                    "\\( 1.08 \\times 10^{-12} \\, \\text{mol}^2\\text{L}^{-2} \\)",
+                    "\\( 1.08 \\times 10^{-10} \\, \\text{mol}^2\\text{L}^{-2} \\)",
+                    "\\( 1.08 \\times 10^{-8} \\, \\text{mol}^2\\text{L}^{-2} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "pH of a saturated solution of \\( \\text{Ca(OH)}_2 \\) is 9. The solubility product (\\( K_{sp} \\)) of \\( \\text{Ca(OH)}_2 \\) is",
+                options: [
+                    "\\( 0.5 \\times 10^{-15} \\)",
+                    "\\( 0.25 \\times 10^{-10} \\)",
+                    "\\( 0.125 \\times 10^{-15} \\)",
+                    "\\( 0.5 \\times 10^{-10} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Conjugate base for Brønsted acids \\( \\text{H}_2\\text{O} \\) and \\( \\text{HF} \\) are",
+                options: [
+                    "\\( \\text{OH}^- \\) and \\( \\text{H}_2\\text{FH}^+ \\), respectively",
+                    "\\( \\text{H}_3\\text{O}^+ \\) and \\( \\text{F}^- \\), respectively",
+                    "\\( \\text{OH}^- \\) and \\( \\text{F}^- \\), respectively",
+                    "\\( \\text{H}_3\\text{O}^+ \\) and \\( \\text{H}_2\\text{F}^+ \\), respectively"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which will make basic buffer?",
+                options: [
+                    "50 mL of 0.1M NaOH + 25mL of 0.1M \\( \\text{CH}_3\\text{COOH} \\)",
+                    "100 mL of 0.1M \\( \\text{CH}_3\\text{COOH} \\) + 100 mL of 0.1M \\( \\text{NH}_4\\text{OH} \\)",
+                    "100 mL of 0.1M HCl + 200 mL of 0.1M \\( \\text{NH}_4\\text{OH} \\)",
+                    "100 mL of 0.1M HCl + 100 mL of 0.1M NaOH"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which of the following fluoro compounds is most likely to behave as a Lewis base? (NEET-2016)",
+                options: [
+                    "\\( \\text{BF}_3 \\)",
+                    "\\( \\text{PF}_3 \\)",
+                    "\\( \\text{CF}_4 \\)",
+                    "\\( \\text{SiF}_4 \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which of these is not likely to act as Lewis base?",
+                options: [
+                    "\\( \\text{BF}_3 \\)",
+                    "\\( \\text{PF}_3 \\)",
+                    "CO",
+                    "\\( \\text{F}^- \\)"
+                ],
+                correct: 0
+            },
+            {
+                question: "The aqueous solutions of sodium formate, anilinium chloride and potassium cyanide are respectively",
+                options: [
+                    "acidic, acidic, basic",
+                    "basic, acidic, basic",
+                    "basic, neutral, basic",
+                    "none of these"
+                ],
+                correct: 1
+            },
+            {
+                question: "The percentage of pyridine (\\( \\text{C}_5\\text{H}_5\\text{N} \\)) that forms pyridinium ion (\\( \\text{C}_5\\text{H}_5\\text{NH}^+ \\)) in a 0.10M aqueous pyridine solution (\\( K_b \\) for \\( \\text{C}_5\\text{H}_5\\text{N} = 1.7 \\times 10^{-9} \\)) is",
+                options: [
+                    "0.006%",
+                    "0.013%",
+                    "0.77%",
+                    "1.6%"
+                ],
+                correct: 1
+            },
+            {
+                question: "Equal volumes of three acid solutions of pH 1, 2 and 3 are mixed in a vessel. What will be the \\( \\text{H}^+ \\) ion concentration in the mixture?",
+                options: [
+                    "\\( 3.7 \\times 10^{-2} \\)",
+                    "\\( 10^{-6} \\)",
+                    "0.111",
+                    "none of these"
+                ],
+                correct: 0
+            },
+            {
+                question: "The solubility of \\( \\text{AgCl}(s) \\) with solubility product \\( 1.6 \\times 10^{-10} \\) in 0.1M NaCl solution would be",
+                options: [
+                    "\\( 1.26 \\times 10^{-5} \\, \\text{M} \\)",
+                    "\\( 1.6 \\times 10^{-9} \\, \\text{M} \\)",
+                    "\\( 1.6 \\times 10^{-11} \\, \\text{M} \\)",
+                    "Zero"
+                ],
+                correct: 1
+            },
+            {
+                question: "If the solubility product of lead iodide is \\( 3.2 \\times 10^{-8} \\), its solubility will be",
+                options: [
+                    "\\( 2 \\times 10^{-3} \\, \\text{M} \\)",
+                    "\\( 4 \\times 10^{-4} \\, \\text{M} \\)",
+                    "\\( 1.6 \\times 10^{-5} \\, \\text{M} \\)",
+                    "\\( 1.8 \\times 10^{-5} \\, \\text{M} \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "MY and \\( \\text{NY}_3 \\), are insoluble salts and have the same \\( K_{sp} \\) values of \\( 6.2 \\times 10^{-13} \\) at room temperature. Which statement would be true with regard to MY and \\( \\text{NY}_3 \\)?",
+                options: [
+                    "The salts MY and \\( \\text{NY}_3 \\) are more soluble in 0.5M KY than in pure water",
+                    "The addition of the salt of KY to the suspension of MY and \\( \\text{NY}_3 \\) will have no effect on their solubilities",
+                    "The molar solubilities of MY and \\( \\text{NY}_3 \\) in water are identical",
+                    "The molar solubility of MY in water is less than that of \\( \\text{NY}_3 \\)"
+                ],
+                correct: 3
+            },
+            {
+                question: "What is the pH of the resulting solution when equal volumes of 0.1M NaOH and 0.01M HCl are mixed?",
+                options: [
+                    "2.0",
+                    "3",
+                    "7.0",
+                    "12.65"
+                ],
+                correct: 3
+            },
+            {
+                question: "The dissociation constant of a weak acid is \\( 1 \\times 10^{-3} \\). In order to prepare a buffer solution with a pH = 4, the \\( [\\text{Acid}] / [\\text{Salt}] \\) ratio should be",
+                options: [
+                    "4:3",
+                    "3:4",
+                    "10:1",
+                    "1:10"
+                ],
+                correct: 3
+            },
+            {
+                question: "The pH of \\( 10^{-5} \\, \\text{M} \\) KOH solution will be",
+                options: [
+                    "9",
+                    "5",
+                    "19",
+                    "none of these"
+                ],
+                correct: 0
+            },
+            {
+                question: "\\( \\text{H}_2\\text{PO}_4^- \\) is the conjugate base of",
+                options: [
+                    "\\( \\text{PO}_4^{3-} \\)",
+                    "\\( \\text{P}_2\\text{O}_5 \\)",
+                    "\\( \\text{H}_3\\text{PO}_4 \\)",
+                    "\\( \\text{HPO}_4^{2-} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which of the following can act as Lowry – Brønsted acid as well as base?",
+                options: [
+                    "HCl",
+                    "\\( \\text{SO}_4^{2-} \\)",
+                    "\\( \\text{HPO}_4^{2-} \\)",
+                    "\\( \\text{Br}^- \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "The pH of an aqueous solution is Zero. The solution is",
+                options: [
+                    "slightly acidic",
+                    "strongly acidic",
+                    "neutral",
+                    "basic"
+                ],
+                correct: 1
+            },
+            {
+                question: "The hydrogen ion concentration of a buffer solution consisting of a weak acid and its salts is given by",
+                options: [
+                    "\\( [\\text{H}^+] = \\frac{K_a [\\text{acid}]}{[\\text{salt}]} \\)",
+                    "\\( [\\text{H}^+] = \\frac{K_a [\\text{salt}]}{[\\text{acid}]} \\)",
+                    "\\( [\\text{H}^+] = K_a [\\text{acid}] \\)",
+                    "\\( [\\text{H}^+] = \\frac{K_a}{[\\text{salt}]} \\)"
+                ],
+                correct: 0
+            },
+            {
+                question: "Which of the following relation is correct for degree of hydrolysis of ammonium acetate?",
+                options: [
+                    "\\( h = \\sqrt{\\frac{K_h}{C}} \\)",
+                    "\\( h = \\sqrt{\\frac{K_a}{K_b}} \\)",
+                    "\\( h = \\sqrt{\\frac{K_W}{K_a \\cdot K_b}} \\)",
+                    "\\( h = \\sqrt{\\frac{K_a \\cdot K_b}{K_W}} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Dissociation constant of \\( \\text{NH}_4\\text{OH} \\) is \\( 1.8 \\times 10^{-5} \\). The hydrolysis constant of \\( \\text{NH}_4\\text{Cl} \\) would be",
+                options: [
+                    "\\( 1.8 \\times 10^{-19} \\)",
+                    "\\( 5.55 \\times 10^{-10} \\)",
+                    "\\( 5.55 \\times 10^{-5} \\)",
+                    "\\( 1.80 \\times 10^{-5} \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "The number of electrons that have a total charge of 9650 coulombs is",
+                options: [
+                    "\\( 6.22 \\times 10^{23} \\)",
+                    "\\( 6.022 \\times 10^{24} \\)",
+                    "\\( 6.022 \\times 10^{22} \\)",
+                    "\\( 6.022 \\times 10^{-34} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Consider the following half cell reactions:<br>\\( \\text{Mn}^{2+} + 2e^- \\rightarrow \\text{Mn} \\quad E^0 = -1.18 \\, \\text{V} \\)<br>\\( \\text{Mn}^{2+} \\rightarrow \\text{Mn}^{3+} + e^- \\quad E^0 = -1.51 \\, \\text{V} \\)<br>The \\( E^0 \\) for the reaction \\( 3\\text{Mn}^{2+} \\rightarrow \\text{Mn} + 2\\text{Mn}^{3+} \\), and the possibility of the forward reaction are respectively.",
+                options: [
+                    "2.69V and spontaneous",
+                    "-2.69 and non spontaneous",
+                    "0.33V and Spontaneous",
+                    "4.18V and non spontaneous"
+                ],
+                correct: 1
+            },
+            {
+                question: "The button cell used in watches function as follows:<br>\\( \\text{Zn}(s) + \\text{Ag}_2\\text{O}(s) + \\text{H}_2\\text{O}(l) \\rightarrow 2\\text{Ag}(s) + \\text{Zn}^{2+}(aq) + 2\\text{OH}^-(aq) \\)<br>The half cell potentials are:<br>\\( \\text{Ag}_2\\text{O}(s) + \\text{H}_2\\text{O}(l) + 2e^- \\rightarrow 2\\text{Ag}(s) + 2\\text{OH}^-(aq) \\quad E^0 = 0.34 \\, \\text{V} \\)<br>\\( \\text{Zn}(s) \\rightarrow \\text{Zn}^{2+}(aq) + 2e^- \\quad E^0 = -0.76 \\, \\text{V} \\)<br>The cell potential will be",
+                options: [
+                    "0.84V",
+                    "1.34V",
+                    "1.10V",
+                    "0.42V"
+                ],
+                correct: 2
+            },
+            {
+                question: "The molar conductivity of a 0.5 mol dm⁻³ solution of \\( \\text{AgNO}_3 \\) with electrolytic conductivity of \\( 5.76 \\times 10^{-3} \\, \\text{S cm}^{-1} \\) at 298 K is",
+                options: [
+                    "\\( 2.88 \\, \\text{S cm}^2\\text{mol}^{-1} \\)",
+                    "\\( 11.52 \\, \\text{S cm}^2\\text{mol}^{-1} \\)",
+                    "\\( 0.086 \\, \\text{S cm}^2\\text{mol}^{-1} \\)",
+                    "\\( 28.8 \\, \\text{S cm}^2\\text{mol}^{-1} \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "Calculate \\( \\Lambda^0_{\\text{HOAC}} \\) using appropriate molar conductances of the electrolytes listed below at infinite dilution in water at 25°C.<br><table><tr><th>Electrolyte</th><th>\\( \\Lambda_m \\) (S cm² mol⁻¹)</th></tr><tr><td>KCl</td><td>149.9</td></tr><tr><td>KNO₃</td><td>145.0</td></tr><tr><td>HCl</td><td>426.2</td></tr><tr><td>NaOAc</td><td>91.0</td></tr><tr><td>NaCl</td><td>126.5</td></tr></table>",
+                options: [
+                    "517.2",
+                    "552.7",
+                    "390.7",
+                    "217.5"
+                ],
+                correct: 2
+            },
+            {
+                question: "Faraday's constant is defined as",
+                options: [
+                    "charge carried by 1 electron",
+                    "charge carried by one mole of electrons",
+                    "charge required to deposit one mole of substance",
+                    "charge carried by \\( 6.22 \\times 10^{10} \\) electrons"
+                ],
+                correct: 1
+            },
+            {
+                question: "How many faradays of electricity are required for the following reaction to occur?<br>\\( \\text{MnO}_4^- \\rightarrow \\text{Mn}^{2+} \\)",
+                options: [
+                    "5F",
+                    "3F",
+                    "1F",
+                    "7F"
+                ],
+                correct: 0
+            },
+            {
+                question: "A current strength of 3.86 A was passed through molten Calcium oxide for 41 minutes and 40 seconds. The mass of Calcium in grams deposited at the cathode is (atomic mass of Ca is 40g/mol and 1F = 96500 C).",
+                options: [
+                    "4",
+                    "2",
+                    "8",
+                    "6"
+                ],
+                correct: 1
+            },
+            {
+                question: "During electrolysis of molten sodium chloride, the time required to produce 0.1 mole of chlorine gas using a current of 3 A is",
+                options: [
+                    "55 minutes",
+                    "107.2 minutes",
+                    "220 minutes",
+                    "330 minutes"
+                ],
+                correct: 1
+            },
+            {
+                question: "The number of electrons delivered at the cathode during electrolysis by a current of 1A in 60 seconds is (charge of electron = \\( 1.6 \\times 10^{-19} \\, \\text{C} \\))",
+                options: [
+                    "\\( 6.22 \\times 10^{23} \\)",
+                    "\\( 6.022 \\times 10^{20} \\)",
+                    "\\( 3.75 \\times 10^{20} \\)",
+                    "\\( 7.48 \\times 10^{23} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which of the following electrolytic solution has the least specific conductance?",
+                options: [
+                    "2N",
+                    "0.002N",
+                    "0.02N",
+                    "0.2N"
+                ],
+                correct: 1
+            },
+            {
+                question: "While charging lead storage battery",
+                options: [
+                    "\\( \\text{PbSO}_4 \\) on cathode is reduced to Pb",
+                    "\\( \\text{PbSO}_4 \\) on anode is oxidised to \\( \\text{PbO}_2 \\)",
+                    "\\( \\text{PbSO}_4 \\) on anode is reduced to Pb",
+                    "\\( \\text{PbSO}_4 \\) on cathode is oxidised to Pb"
+                ],
+                correct: 1
+            },
+            {
+                question: "Among the following cells:<br>I) Leclanche cell<br>II) Nickel – Cadmium cell<br>III) Lead storage battery<br>IV) Mercury cell<br>Primary cells are",
+                options: [
+                    "I and IV",
+                    "I and III",
+                    "III and IV",
+                    "II and III"
+                ],
+                correct: 0
+            },
+            {
+                question: "Zinc can be coated on iron to produce galvanized iron but the reverse is not possible. It is because",
+                options: [
+                    "Zinc is lighter than iron",
+                    "Zinc has lower melting point than iron",
+                    "Zinc has lower negative electrode potential than iron",
+                    "Zinc has higher negative electrode potential than iron"
+                ],
+                correct: 3
+            },
+            {
+                question: "Assertion: pure iron when heated in dry air is converted with a layer of rust.<br>Reason: Rust has the composition \\( \\text{Fe}_3\\text{O}_4 \\)",
+                options: [
+                    "if both assertion and reason are true and reason is the correct explanation of assertion.",
+                    "if both assertion and reason are true but reason is not the correct explanation of assertion.",
+                    "assertion is true but reason is false.",
+                    "both assertion and reason are false."
+                ],
+                correct: 3
+            },
+            {
+                question: "In \\( \\text{H}_2\\text{-O}_2 \\) fuel cell the reaction occurs at cathode is",
+                options: [
+                    "\\( \\text{O}_2(g) + 2\\text{H}_2\\text{O}(l) + 4e^- \\rightarrow 4\\text{OH}^-(aq) \\)",
+                    "\\( \\text{H}^+(aq) + \\text{OH}^-(aq) \\rightarrow \\text{H}_2\\text{O}(l) \\)",
+                    "\\( 2\\text{H}_2(g) + \\text{O}_2(g) \\rightarrow 2\\text{H}_2\\text{O}(g) \\)",
+                    "\\( \\text{H}^+ + e^- \\rightarrow \\frac{1}{2} \\text{H}_2 \\)"
+                ],
+                correct: 0
+            },
+            {
+                question: "The equivalent conductance of \\( \\frac{M}{36} \\) solution of a weak monobasic acid is 6 mho cm² equivalent⁻¹ and at infinite dilution is 400 mho cm² equivalent⁻¹. The dissociation constant of this acid is",
+                options: [
+                    "\\( 1.25 \\times 10^{-6} \\)",
+                    "\\( 6.25 \\times 10^{-6} \\)",
+                    "\\( 1.25 \\times 10^{-4} \\)",
+                    "\\( 6.25 \\times 10^{-5} \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "A conductivity cell has been calibrated with a 0.01M, 1:1 electrolytic solution (specific conductance \\( \\kappa = 1.25 \\times 10^{-3} \\, \\text{S cm}^{-1} \\)) in the cell and the measured resistance was 800 Ω at 25°C. The cell constant is",
+                options: [
+                    "\\( 10^{-1} \\, \\text{cm}^{-1} \\)",
+                    "\\( 10^{1} \\, \\text{cm}^{-1} \\)",
+                    "\\( 1 \\, \\text{cm}^{-1} \\)",
+                    "\\( 5.7 \\times 10^{-12} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Conductivity of a saturated solution of a sparingly soluble salt AB (1:1 electrolyte) at 298K is \\( 1.85 \\times 10^{-5} \\, \\text{S m}^{-1} \\). Solubility product of the salt AB at 298K (\\( \\Lambda^0_m \\) AB = \\( 14 \\times 10^{-3} \\, \\text{S m}^2 \\text{mol}^{-1} \\))",
+                options: [
+                    "\\( 5.7 \\times 10^{-12} \\)",
+                    "\\( 1.32 \\times 10^{-12} \\)",
+                    "\\( 7.5 \\times 10^{-12} \\)",
+                    "\\( 1.74 \\times 10^{-12} \\)"
+                ],
+                correct: 3
+            },
+            {
+                question: "In the electrochemical cell: \\( \\text{Zn} | \\text{ZnSO}_4(0.01M) || \\text{CuSO}_4(1.0M) | \\text{Cu} \\), the emf of this Daniel cell is \\( E_1 \\). When the concentration of \\( \\text{ZnSO}_4 \\) is changed to 1.0M and that \\( \\text{CuSO}_4 \\) changed to 0.01M, the emf changes to \\( E_2 \\). From the above, which one is the relationship between \\( E_1 \\) and \\( E_2 \\)?",
+                options: [
+                    "\\( E_1 < E_2 \\)",
+                    "\\( E_1 > E_2 \\)",
+                    "\\( E_2 \\geq E_1 \\)",
+                    "\\( E_1 = E_2 \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "Consider the change in oxidation state of Bromine corresponding to different emf values as shown in the diagram below:<br>\\( \\text{BrO}_4^- \\xrightarrow{1.82V} \\text{BrO}_3^- \\xrightarrow{1.5V} \\text{HBrO} \\xrightarrow{1.595V} \\text{Br}_2 \\xrightarrow{1.0652V} \\text{Br}^- \\)<br>Then the species undergoing disproportionation is",
+                options: [
+                    "\\( \\text{Br}_2 \\)",
+                    "\\( \\text{BrO}_4^- \\)",
+                    "\\( \\text{BrO}_3^- \\)",
+                    "\\( \\text{HBrO} \\)"
+                ],
+                correct: 3
+            },
+            {
+                question: "For the cell reaction \\( 2\\text{Fe}^{3+}(aq) + 2\\text{I}^-(aq) \\rightarrow 2\\text{Fe}^{2+}(aq) + \\text{I}_2(aq) \\), \\( E^0_{\\text{cell}} = 0.24 \\, \\text{V} \\) at 298K. The standard Gibbs energy (\\( \\Delta G^0 \\)) of the cell reaction is:",
+                options: [
+                    "\\( -46.32 \\, \\text{kJ mol}^{-1} \\)",
+                    "\\( -23.16 \\, \\text{kJ mol}^{-1} \\)",
+                    "\\( 46.32 \\, \\text{kJ mol}^{-1} \\)",
+                    "\\( 23.16 \\, \\text{kJ mol}^{-1} \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "A certain current liberated 0.504 g of hydrogen in 2 hours. How many grams of copper can be liberated by the same current flowing for the same time through copper sulphate solution?",
+                options: [
+                    "31.75",
+                    "15.8",
+                    "7.5",
+                    "63.5"
+                ],
+                correct: 0
+            },
+            {
+                question: "A gas X at 1 atm is bubbled through a solution containing a mixture of 1M \\( \\text{Y}^- \\) and 1M \\( \\text{Z}^- \\) at 25°C. If the reduction potential of \\( \\text{Z} > \\text{Y} > \\text{X} \\), then",
+                options: [
+                    "Y will oxidize X and not Z",
+                    "Y will oxidize Z and not X",
+                    "Y will oxidize both X and Z",
+                    "Y will reduce both X and Z"
+                ],
+                correct: 0
+            },
+            {
+                question: "Cell equation: \\( \\text{A} + 2\\text{B}^- \\rightarrow \\text{A}^{2+} + 2\\text{B} \\);<br>\\( \\text{A}^{2+} + 2e^- \\rightarrow \\text{A} \\quad E^0 = +0.34 \\, \\text{V} \\)<br>\\( \\log_{10} K = 15.6 \\) at 300K for cell reactions. Find \\( E^0 \\) for \\( \\text{B}^+ + e^- \\rightarrow \\text{B} \\) (AIIMS – 2018)",
+                options: [
+                    "0.80",
+                    "1.26",
+                    "-0.54",
+                    "-10.94"
+                ],
+                correct: 2
+            },
+            {
+                question: "For Freundlich isotherm a graph of \\( \\log \\frac{x}{m} \\) is plotted against \\( \\log p \\). The slope of the line and its y – axis intercept respectively corresponds to",
+                options: [
+                    "\\( \\frac{1}{n}, k \\)",
+                    "\\( \\log \\frac{1}{n}, k \\)",
+                    "\\( \\frac{1}{n}, \\log k \\)",
+                    "\\( \\log \\frac{1}{n}, \\log k \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which of the following is incorrect for physisorption?",
+                options: [
+                    "reversible",
+                    "increases with increase in temperature",
+                    "low heat of adsorption",
+                    "increases with increase in surface area"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which one of the following characteristics are associated with adsorption? (NEET)",
+                options: [
+                    "\\( \\Delta G \\) and \\( \\Delta H \\) are negative but \\( \\Delta S \\) is positive",
+                    "\\( \\Delta G \\) and \\( \\Delta S \\) are negative but \\( \\Delta H \\) is positive",
+                    "\\( \\Delta G \\) is negative but \\( \\Delta H \\) and \\( \\Delta S \\) are positive",
+                    "\\( \\Delta G, \\Delta H \\) and \\( \\Delta S \\) all are negative"
+                ],
+                correct: 3
+            },
+            {
+                question: "Fog is colloidal solution of",
+                options: [
+                    "solid in gas",
+                    "gas in gas",
+                    "liquid in gas",
+                    "gas in liquid"
+                ],
+                correct: 2
+            },
+            {
+                question: "Assertion: Coagulation power of \\( \\text{Al}^{3+} \\) is more than \\( \\text{Na}^+ \\).<br>Reason: greater the valency of the flocculating ion added, greater is its power to cause precipitation",
+                options: [
+                    "if both assertion and reason are true and reason is the correct explanation of assertion.",
+                    "if both assertion and reason are true but reason is not the correct explanation of assertion.",
+                    "assertion is true but reason is false",
+                    "both assertion and reason are false."
+                ],
+                correct: 0
+            },
+            {
+                question: "Statement: To stop bleeding from an injury, ferric chloride can be applied. Which comment about the statement is justified?",
+                options: [
+                    "It is not true, ferric chloride is a poison.",
+                    "It is true, \\( \\text{Fe}^{3+} \\) ions coagulate blood which is a negatively charged sol",
+                    "It is not true; ferric chloride is ionic and gets into the blood stream.",
+                    "It is true, coagulation takes place because of formation of negatively charged sol with \\( \\text{Cl}^- \\)."
+                ],
+                correct: 1
+            },
+            {
+                question: "Hair cream is",
+                options: [
+                    "gel",
+                    "emulsion",
+                    "solid sol",
+                    "sol"
+                ],
+                correct: 1
+            },
+            {
+                question: "Which one of the following is correctly matched?",
+                options: [
+                    "Emulsion – Smoke",
+                    "Gel – butter",
+                    "foam – Mist",
+                    "whipped cream – sol"
+                ],
+                correct: 1
+            },
+            {
+                question: "The most effective electrolyte for the coagulation of \\( \\text{As}_2\\text{S}_3 \\) Sol is",
+                options: [
+                    "NaCl",
+                    "\\( \\text{Ba(NO}_3)_2 \\)",
+                    "\\( \\text{K}_3[\\text{Fe(CN)}_6] \\)",
+                    "\\( \\text{Al}_2(\\text{SO}_4)_3 \\)"
+                ],
+                correct: 3
+            },
+            {
+                question: "Which one of the following is not a surfactant?",
+                options: [
+                    "\\( \\text{CH}_3–(\\text{CH}_2)_{15}–\\text{N}–(\\text{CH}_3)_2–\\text{CH}_2–\\text{Br} \\)",
+                    "\\( \\text{CH}_3–(\\text{CH}_2)_{15}–\\text{NH}_2 \\)",
+                    "\\( \\text{CH}_3–(\\text{CH}_2)_{16}–\\text{CH}_2–\\text{OSO}_2^- \\text{Na}^+ \\)",
+                    "\\( \\text{OHC}–(\\text{CH}_2)_{14}–\\text{CH}_2–\\text{COO}^- \\text{Na}^+ \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "The phenomenon observed when a beam of light is passed through a colloidal solution is",
+                options: [
+                    "Cataphoresis",
+                    "Electrophoresis",
+                    "Coagulation",
+                    "Tyndall effect"
+                ],
+                correct: 3
+            },
+            {
+                question: "In an electrical field, the particles of a colloidal system move towards cathode. The coagulation of the same sol is studied using (i) \\( \\text{K}_2\\text{SO}_4 \\) (ii) \\( \\text{Na}_3\\text{PO}_4 \\) (iii) \\( \\text{K}_4[\\text{Fe(CN)}_6] \\) and (iv) NaCl. Their coagulating power should be",
+                options: [
+                    "II > I > IV > III",
+                    "III > II > I > IV",
+                    "I > II > III > IV",
+                    "none of these"
+                ],
+                correct: 1
+            },
+            {
+                question: "Collodion is a 4% solution of which one of the following compounds in alcohol – ether mixture?",
+                options: [
+                    "Nitroglycerine",
+                    "Cellulose acetate",
+                    "Glycoldinitrate",
+                    "Nitrocellulose"
+                ],
+                correct: 3
+            },
+            {
+                question: "Which one of the following is an example for homogeneous catalysis?",
+                options: [
+                    "manufacture of ammonia by Haber’s process",
+                    "manufacture of sulphuric acid by contact process",
+                    "hydrogenation of oil",
+                    "Hydrolysis of sucrose in presence of dil HCl"
+                ],
+                correct: 3
+            },
+            {
+                question: "Match the following:<br>A) \\( \\text{V}_2\\text{O}_5 \\) — i) High density polyethylene<br>B) Ziegler – Natta — ii) PAN<br>C) Peroxide — iii) \\( \\text{NH}_3 \\)<br>D) Finely divided Fe — iv) \\( \\text{H}_2\\text{SO}_4 \\)",
+                options: [
+                    "a) (iv) (i) (ii) (iii)",
+                    "b) (i) (ii) (iv) (iii)",
+                    "c) (ii) (iii) (iv) (i)",
+                    "d) (iii) (iv) (ii) (i)"
+                ],
+                correct: 0
+            },
+            {
+                question: "The coagulation values in millimoles per litre of the electrolytes used for the coagulation of \\( \\text{As}_2\\text{S}_3 \\) are given below:<br>(I) (NaCl) = 52<br>(II) (\\( \\text{BaCl}_2 \\)) = 0.69<br>(III) (\\( \\text{MgSO}_4 \\)) = 0.22<br>The correct order of their coagulating power is",
+                options: [
+                    "III > II > I",
+                    "I > II > III",
+                    "I > III > II",
+                    "II > III > I"
+                ],
+                correct: 0
+            },
+            {
+                question: "Adsorption of a gas on solid metal surface is spontaneous and exothermic, then",
+                options: [
+                    "\\( \\Delta H \\) increases",
+                    "\\( \\Delta S \\) increases",
+                    "\\( \\Delta G \\) increases",
+                    "\\( \\Delta S \\) decreases"
+                ],
+                correct: 3
+            },
+            {
+                question: "If x is the amount of adsorbate and m is the amount of adsorbent, which of the following relations is not related to adsorption process?",
+                options: [
+                    "\\( \\frac{x}{m} = f(P) \\) at constant T",
+                    "\\( \\frac{x}{m} = f(T) \\) at constant P",
+                    "\\( P = f(T) \\) at constant \\( \\frac{x}{m} \\)",
+                    "\\( \\frac{x}{m} = PT \\)"
+                ],
+                correct: 3
+            },
+            {
+                question: "On which of the following properties does the coagulating power of an ion depend? (NEET – 2018)",
+                options: [
+                    "Both magnitude and sign of the charge on the ion.",
+                    "Size of the ion alone",
+                    "the magnitude of the charge on the ion alone",
+                    "the sign of charge on the ion alone."
+                ],
+                correct: 2
+            },
+            {
+                question: "Match the following:<br>A) Pure nitrogen — i) Chlorine<br>B) Haber process — ii) Sulphuric acid<br>C) Contact process — iii) Ammonia<br>D) Deacon’s Process — iv) sodium azide (or) Barium azide",
+                options: [
+                    "a) (iv) (iii) (ii) (i)",
+                    "b) (ii) (iv) (i) (iii)",
+                    "c) (iii) (iv) (ii) (i)",
+                    "d) (iv) (iii) (ii) (i)"
+                ],
+                correct: 3
+            },
+            {
+                question: "An alcohol (x) gives blue colour in Victor Meyer’s test and 3.7g of X when treated with metallic sodium liberates 560 mL of hydrogen at 273 K and 1 atm pressure. What will be the possible structure of X?",
+                options: [
+                    "\\( \\text{CH}_3–\\text{CH(OH)}–\\text{CH}_2–\\text{CH}_3 \\)",
+                    "\\( \\text{CH}_3–\\text{CH(OH)}–\\text{CH}_3 \\)",
+                    "\\( \\text{CH}_3–\\text{C(OH)}–(\\text{CH}_3)_2 \\)",
+                    "\\( \\text{CH}_3–\\text{CH}_2–\\text{CH(OH)}–\\text{CH}_2–\\text{CH}_3 \\)"
+                ],
+                correct: 0
+            },
+            {
+                question: "Which of the following compounds on reaction with methyl magnesium bromide will give tertiary alcohol?",
+                options: [
+                    "benzaldehyde",
+                    "propanoic acid",
+                    "methyl propanoate",
+                    "acetaldehyde"
+                ],
+                correct: 2
+            },
+            {
+                question: "The reaction \\( \\text{CH}_3\\text{Br} + \\text{Ag}_2\\text{O} \\rightarrow ? \\) gives",
+                options: [
+                    "\\( \\text{CH}_3\\text{OCH}_3 \\)",
+                    "\\( \\text{CH}_3\\text{OH} \\)",
+                    "\\( \\text{CH}_4 \\)",
+                    "None of these"
+                ],
+                correct: 0
+            },
+            {
+                question: "In the reaction sequence, Ethene \\( \\xrightarrow{\\text{HOCl}} \\) A \\( \\xrightarrow{\\text{H}_2\\text{SO}_4/\\text{H}_2\\text{O}, 298K} \\) ethan-1,2-diol. A and X respectively are",
+                options: [
+                    "Chloroethane and NaOH",
+                    "ethanol and \\( \\text{H}_2\\text{SO}_4 \\)",
+                    "2 – chloroethan-1-ol and \\( \\text{NaHCO}_3 \\)",
+                    "ethanol and \\( \\text{H}_2\\text{O} \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which one of the following is the strongest acid?",
+                options: [
+                    "2 – nitrophenol",
+                    "4 – chlorophenol",
+                    "4 – nitrophenol",
+                    "3 – nitrophenol"
+                ],
+                correct: 2
+            },
+            {
+                question: "\\( \\ce{ \chemfig{*6((=O)-=-(-CH2OH)=-=)} } \\) on treatment with Conc. \\( \\text{H}_2\\text{SO}_4 \\), predominantly gives",
+                options: [
+                    "\\( \\ce{ \chemfig{*6((=O)-=-(-CH2)=-=)} } \\)",
+                    "\\( \\ce{ \chemfig{*6((=O)-=-(-CH3)=-=)} } \\)",
+                    "\\( \\ce{ \chemfig{*6((=O)-(-CH3)=-=--)} } \\)",
+                    "\\( \\ce{ \chemfig{*6((=O)-=(-CH3)-=-=)} } \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Carbolic acid is",
+                options: [
+                    "Phenol",
+                    "Picric acid",
+                    "benzoic acid",
+                    "phenylacetic acid"
+                ],
+                correct: 0
+            },
+            {
+                question: "Which one of the following will react with phenol to give salicylaldehyde after hydrolysis?",
+                options: [
+                    "Dichloro methane",
+                    "trichloroethane",
+                    "trichloro methane",
+                    "\\( \\text{CO}_2 \\)"
+                ],
+                correct: 3
+            },
+            {
+                question: "\\( (\\text{CH}_3)_3\\text{C}–\\text{CH(OH)}–\\text{CH}_3 \\xrightarrow{\\text{Con. H}_2\\text{SO}_4} \\) X (major product)",
+                options: [
+                    "\\( (\\text{CH}_3)_3\\text{C}–\\text{CH}=\\text{CH}_2 \\)",
+                    "\\( (\\text{CH}_3)_2\\text{C}=\\text{C}(\\text{CH}_3)_2 \\)",
+                    "\\( \\text{CH}_2=\\text{C}(\\text{CH}_3)–\\text{CH}_2–\\text{CH}_2–\\text{CH}_3 \\)",
+                    "\\( \\text{CH}_2=\\text{C}(\\text{CH}_3)–\\text{CH}_2–\\text{CH}_2–\\text{CH}_3 \\)"
+                ],
+                correct: 0
+            },
+            {
+                question: "The correct IUPAC name of the compound, \\( \\text{H}_3\\text{C}–\\text{CH}–\\text{CH}–\\text{CH}–\\text{CH}_2–\\text{OH} \\)<br>\\( \\quad\\quad\\quad\\quad\\quad\\quad\\quad | \\quad\\quad\\quad | \\quad\\quad\\quad | \\)<br>\\( \\quad\\quad\\quad\\quad\\quad\\quad \\text{Cl} \\quad \\text{CH}_3 \\)",
+                options: [
+                    "4 – chloro – 2,3 – dimethyl pentan – 1-ol",
+                    "2,3 – dimethyl – 4-chloropentan – 1-ol",
+                    "2,3,4 – trimethyl – 4-chlorobutan – 1-ol",
+                    "4 – chloro – 2,3,4 – trimethyl pentan – 1-ol"
+                ],
+                correct: 0
+            },
+            {
+                question: "Assertion: Phenol is more acidic than ethanol<br>Reason: Phenoxide ion is resonance stabilized",
+                options: [
+                    "both assertion and reason are true and reason is the correct explanation of assertion.",
+                    "both assertion and reason are true but reason is not the correct explanation of assertion.",
+                    "assertion is true but reason is false.",
+                    "both assertion and reason are false."
+                ],
+                correct: 0
+            },
+            {
+                question: "In the reaction \\( \\text{Ethanol} \\xrightarrow{\\text{PCl}_5} \\) X \\( \\xrightarrow{\\text{alc. KOH}} \\) Y \\( \\xrightarrow{\\text{Con. H}_2\\text{SO}_4} \\) Z. The ‘Z’ is",
+                options: [
+                    "ethane",
+                    "ethoxyethane",
+                    "ethylbisulphite",
+                    "ethanol"
+                ],
+                correct: 1
+            },
+            {
+                question: "The reaction \\( \\text{CH}_3\\text{ONa} + \\text{CH}_3\\text{Br} \\rightarrow \\text{CH}_3\\text{OCH}_3 + \\text{NaBr} \\) can be classified as",
+                options: [
+                    "dehydration",
+                    "Williamson alcohol synthesis",
+                    "Williamson ether synthesis",
+                    "dehydrogenation of alcohol"
+                ],
+                correct: 2
+            },
+            {
+                question: "Iso propyl benzene on air oxidation in the presence of dilute acid gives",
+                options: [
+                    "\\( \\text{C}_6\\text{H}_5\\text{COOH} \\)",
+                    "\\( \\text{C}_6\\text{H}_5\\text{COCH}_3 \\)",
+                    "\\( \\text{C}_6\\text{H}_5\\text{COC}_6\\text{H}_5 \\)",
+                    "\\( \\text{C}_6\\text{H}_5\\text{OH} \\)"
+                ],
+                correct: 1
+            },
+            {
+                question: "Assertion: Phenol is more reactive than benzene towards electrophilic substitution reaction<br>Reason: In the case of phenol, the intermediate arenium ion is more stabilized by resonance.",
+                options: [
+                    "if both assertion and reason are true and reason is the correct explanation of assertion.",
+                    "if both assertion and reason are true but reason is not the correct explanation of assertion.",
+                    "assertion is true but reason is false",
+                    "both assertion and reason are false."
+                ],
+                correct: 0
+            },
+            {
+                question: "\\( \\text{HO}–\\text{CH}_2–\\text{CH}_2–\\text{OH} \\) on heating with periodic acid gives",
+                options: [
+                    "methanoic acid",
+                    "Glyoxal",
+                    "methanal",
+                    "\\( \\text{CO}_2 \\)"
+                ],
+                correct: 2
+            },
+            {
+                question: "Which of the following compound can be used as antifreeze in automobile radiators?",
+                options: [
+                    "methanol",
+                    "ethanol",
+                    "Neopentyl alcohol",
+                    "ethan-1, 2-diol"
+                ],
+                correct: 3
+            },
+            {
+                question: "The reaction \\( \\text{CH}_3\\text{CH}_2\\text{ONa} + \\text{CH}_3\\text{CH}_2\\text{Br} \\rightarrow \\text{CH}_3\\text{CH}_2\\text{OCH}_2\\text{CH}_3 + \\text{NaBr} \\) is an example of",
+                options: [
+                    "Wurtz reaction",
+                    "cyclic reaction",
+                    "Williamson reaction",
+                    "Kolbe reactions"
+                ],
+                correct: 2
+            },
+            {
+                question: "One mole of an organic compound(A) with the formula \\( \\text{C}_3\\text{H}_8\\text{O} \\) reacts completely with two moles of HI to form X and Y. When Y is boiled with aqueous alkali it forms Z. Z answers the iodoform test. The compound(A) is",
+                options: [
+                    "propan – 2-ol",
+                    "propan –1-ol",
+                    "ethoxy ethane",
+                    "methoxy ethane"
+                ],
+                correct: 3
+            },
+            {
+                question: "Among the following ethers which one will produce methyl alcohol on treatment with hot HI?",
+                options: [
+                    "\\( (\\text{CH}_3)_3\\text{C}–\\text{O}–\\text{CH}_3 \\)",
+                    "\\( (\\text{CH}_3)_2\\text{CH}–\\text{CH}_2–\\text{O}–\\text{CH}_3 \\)",
+                    "\\( \\text{CH}_3–(\\text{CH}_2)_3–\\text{O}–\\text{CH}_3 \\)",
+                    "\\( \\text{CH}_3–\\text{CH}_2–\\text{CH}–\\text{O}–\\text{CH}_3 \\)<br>\\( \\quad\\quad\\quad\\quad\\quad\\quad\\quad | \\)<br>\\( \\quad\\quad\\quad\\quad\\quad\\quad \\text{CH}_3 \\)"
+                ],
+                correct: 0
+            },
+            {
+                question: "Williamson synthesis of preparing dimethyl ether is a/an",
+                options: [
+                    "\\( S_N1 \\) reactions",
+                    "\\( S_N2 \\) reaction",
+                    "electrophilic addition",
+                    "electrophilic substitution"
+                ],
+                correct: 1
+            },
+            {
+                question: "On reacting with neutral ferric chloride, phenol gives",
+                options: [
+                    "red colour",
+                    "violet colour",
+                    "dark green colour",
+                    "no colouration"
+                ],
+                correct: 1
+            }
+        ];
+
+        // Quiz State Variables
+        let currentQuestion = 0;
+        let score = 0;
+        let userAnswers = new Array(quizData.length).fill(null);
+        let userName = "";
+        let userSchool = "";
+        let userClass = "";
+
+        // DOM Elements
+        const userForm = document.getElementById('userForm');
+        const quizSection = document.getElementById('quizSection');
+        const resultSection = document.getElementById('resultSection');
+        const questionContainer = document.getElementById('questionContainer');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const questionCounter = document.getElementById('questionCounter');
+        const nextButton = document.getElementById('nextButton');
+        const endQuizButton = document.getElementById('endQuiz');
+        const startQuizButton = document.getElementById('startQuiz');
+
+        // Event Listeners
+        startQuizButton.addEventListener('click', startQuiz);
+        nextButton.addEventListener('click', handleNextButton);
+        endQuizButton.addEventListener('click', endQuiz);
+
+        // Start Quiz Function — FIXED
+        function startQuiz() {
+            const nameInput = document.getElementById('studentName').value.trim();
+            const schoolInput = document.getElementById('schoolName').value.trim();
+            const classInput = document.getElementById('className').value;
+
+            if (nameInput === '' || schoolInput === '' || classInput === '') {
+                alert('Please fill in all fields.');
+                return;
+            }
+
+            userName = nameInput;
+            userSchool = schoolInput;
+            userClass = classInput;
+
+            userForm.style.display = 'none';
+            quizSection.style.display = 'block';
+            
+            // Show loading state briefly while MathJax renders
+            questionContainer.innerHTML = `<h3 class="loading">Loading question...</h3>`;
+            loadQuestion();
+        }
+
+        // Load Question Function — FIXED (AWAIT MathJax)
+        async function loadQuestion() {
+            const currentQuizData = quizData[currentQuestion];
+            questionCounter.textContent = `${currentQuestion + 1}/${quizData.length}`;
+            questionContainer.innerHTML = `<h3>${currentQuizData.question}</h3>`;
+
+            optionsContainer.innerHTML = '';
+            currentQuizData.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'option';
+                optionElement.setAttribute('data-index', index);
+                optionElement.innerHTML = option;
+                optionsContainer.appendChild(optionElement);
+
+                // Add click event for selection
+                optionElement.addEventListener('click', function() {
+                    // Deselect all options
+                    document.querySelectorAll('.option').forEach(el => {
+                        el.classList.remove('selected', 'blink-green', 'blink-red');
+                    });
+
+                    // Select this option
+                    this.classList.add('selected');
+
+                    // Immediate visual feedback
+                    if (index === currentQuizData.correct) {
+                        this.classList.add('blink-green');
+                    } else {
+                        this.classList.add('blink-red');
+                        // Also highlight correct answer
+                        const allOptions = document.querySelectorAll('.option');
+                        const correctOption = allOptions[currentQuizData.correct];
+                        if (correctOption) {
+                            correctOption.classList.add('blink-green');
+                        }
+                    }
+                });
+            });
+
+            // AWAIT MathJax typesetting to complete
+            try {
+                await MathJax.typesetPromise();
+            } catch (error) {
+                console.error('MathJax rendering error:', error);
+            }
+
+            // Update button text
+            if (currentQuestion === quizData.length - 1) {
+                nextButton.textContent = 'Submit Quiz';
+            } else {
+                nextButton.textContent = 'Next Question';
+            }
+        }
+
+        // Handle Next Button
+        function handleNextButton() {
+            const selectedOption = document.querySelector('.option.selected');
+            
+            if (selectedOption) {
+                const answerIndex = parseInt(selectedOption.getAttribute('data-index'));
+                userAnswers[currentQuestion] = answerIndex;
+                
+                if (answerIndex === quizData[currentQuestion].correct) {
+                    score++;
+                }
+            }
+
+            // Move to next or show results
+            if (currentQuestion < quizData.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // End Quiz Function
+        function endQuiz() {
+            showResults();
+        }
+
+        // Show Results Function
+        function showResults() {
+            quizSection.style.display = 'none';
+            resultSection.style.display = 'block';
+
+            // Calculate stats
+            let wrong = 0;
+            let skipped = 0;
+            for (let i = 0; i < userAnswers.length; i++) {
+                if (userAnswers[i] === null) {
+                    skipped++;
+                } else if (userAnswers[i] !== quizData[i].correct) {
+                    wrong++;
+                }
+            }
+
+            // Display results
+            document.getElementById('resultName').textContent = userName;
+            document.getElementById('resultClass').textContent = userClass;
+            document.getElementById('resultSchool').textContent = userSchool;
+            document.getElementById('resultScore').textContent = `${score}/${quizData.length}`;
+            document.getElementById('resultWrong').textContent = wrong;
+            document.getElementById('resultSkipped').textContent = skipped;
+
+            // Save to Google Form
+            saveToGoogleForm(userName, userClass, userSchool, score, wrong, skipped);
+        }
+
+        // Save to Google Form Function
+        function saveToGoogleForm(name, className, school, score, wrong, skipped) {
+            const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSe9jxk_JGk052zQoepOkuHLNQHvxHaqjyLKUB9HPqYjgKnbKw/formResponse";
+            
+            const formData = new FormData();
+            formData.append("entry.1676971183", name);
+            formData.append("entry.2004010095", school);
+            formData.append("entry.252431875", score);
+            formData.append("entry.1212787300", wrong);
+            formData.append("entry.1389336284", skipped);
+
+            fetch(formUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: formData
+            })
+            .then(() => {
+                const saveMessage = document.getElementById('saveMessage');
+                saveMessage.innerHTML = `<p style="color: #00ff99; font-weight: bold;">Thanks ${name}! Your Name & Score Saved</p>`;
+            })
+            .catch(error => {
+                console.error('Error saving ', error);
+                const saveMessage = document.getElementById('saveMessage');
+                saveMessage.innerHTML = `<p style="color: #ff6666;">Error saving your data. Please try again.</p>`;
+            });
+        }
+    </script>
+</body>
+</html>
